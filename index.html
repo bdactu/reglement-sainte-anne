@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#173b70">
+<title>Règlement Sainte-Anne</title>
+<style>
+:root{--blue:#173b70;--blue2:#245ba1;--gold:#f5c400;--ink:#202938;--muted:#667085;--line:#e4e8ef;--surface:#fff;--page:#f4f6fa}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:18px}
+body{margin:0;background:var(--page);color:var(--ink);font-family:Arial,Helvetica,sans-serif;line-height:1.6}
+.site-header{background:linear-gradient(120deg,var(--blue),#10294d);color:#fff;padding:34px 20px 28px;border-bottom:5px solid var(--gold)}
+.header-inner,.main{width:min(100% - 32px,1000px);margin-inline:auto}
+.brand{display:flex;align-items:center;gap:14px}
+.brand-mark{width:48px;height:48px;display:grid;place-items:center;background:var(--gold);color:#172b49;border-radius:14px;font-weight:900;font-size:23px}
+h1{font-size:clamp(25px,4vw,36px);line-height:1.15;margin:0}
+.subtitle{margin:7px 0 0;color:#e3eaf5}
+.main{padding:28px 0 70px}
+.search-panel,.document-panel{background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:0 5px 22px rgba(24,44,75,.07)}
+.search-panel{padding:22px;margin-bottom:22px}
+.section-title{font-size:20px;font-weight:700;margin:0 0 5px;color:var(--blue)}
+.hint{font-size:13px;color:var(--muted);margin:0 0 15px}
+.search-row{display:flex;gap:9px;align-items:center}
+#search-input{flex:1;min-width:0;height:48px;padding:0 16px;border:1px solid #cbd3df;border-radius:12px;font-size:16px;outline:none}
+#search-input:focus{border-color:var(--blue2);box-shadow:0 0 0 3px #245ba11c}
+#search-button{height:48px;padding:0 20px;border:0;border-radius:12px;background:var(--blue2);color:white;font-size:15px;font-weight:700;cursor:pointer}
+#search-button:hover{background:var(--blue)}
+#search-results{margin-top:12px}
+.count{font-size:13px;color:var(--muted);margin:14px 2px 8px}
+.result{padding:14px 16px;margin:9px 0;border:1px solid var(--line);border-radius:12px;background:#fbfcfe;line-height:1.65;white-space:pre-wrap}
+mark{background:#fff09a;color:#202124;border-radius:3px;padding:1px 2px}
+.none{padding:17px;border:1px solid #f0d6d6;border-radius:12px;background:#fff8f8;text-align:center;font-size:16px;line-height:1.8}
+.document-panel{padding:24px}
+.document-panel h2{color:var(--blue);font-size:23px;margin:0 0 15px}
+.document-content p{margin:0 0 12px;white-space:pre-wrap}
+.document-content p.heading-like{font-weight:700;color:var(--blue);margin-top:22px;font-size:17px}
+.document-content p:empty{display:none}
+.back-top{position:fixed;right:22px;bottom:22px;width:52px;height:52px;border:0;border-radius:50%;background:var(--blue2);color:#fff;font-size:27px;font-weight:700;box-shadow:0 4px 16px #0003;cursor:pointer;opacity:0;visibility:hidden;transform:translateY(10px);transition:.2s;z-index:10}
+.back-top.visible{opacity:1;visibility:visible;transform:translateY(0)}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:0 16px 28px}
+@media(max-width:600px){.site-header{padding:26px 0}.header-inner,.main{width:min(100% - 22px,1000px)}.search-panel,.document-panel{padding:16px}.search-row{flex-direction:column;align-items:stretch}#search-button{width:100%}.brand-mark{width:42px;height:42px}}
+</style>
+</head>
+<body id="top">
+<header class="site-header">
+<div class="header-inner">
+<div class="brand">
+<div class="brand-mark" aria-hidden="true">SA</div>
+<div>
+<h1>Règlement Sainte-Anne</h1>
+<p class="subtitle">Consulter le règlement et retrouver rapidement une information.</p>
+</div>
+</div>
+</div>
+</header>
+
+<main class="main">
+<section class="search-panel" aria-labelledby="search-title">
+<h2 class="section-title" id="search-title">Recherche intelligente</h2>
+<p class="hint">Recherche par mots associés, expressions proches et ressemblances. Aucun service externe n'est contacté.</p>
+<div class="search-row">
+<input id="search-input" type="search" placeholder="Un mot, une expression ou une question…" autocomplete="off" aria-label="Rechercher dans le règlement">
+<button id="search-button" type="button">Rechercher</button>
+</div>
+<div id="search-results" aria-live="polite"></div>
+</section>
+
+<section class="document-panel" aria-labelledby="document-title">
+<h2 id="document-title">Règlement intérieur</h2>
+<div class="document-content" id="document-content"></div>
+</section>
+</main>
+
+<footer>Règlement Sainte-Anne — version web autonome. Vérifie que le contenu publié correspond à la dernière version officielle de l'établissement.</footer>
+<button class="back-top" id="back-top" type="button" aria-label="Retour en haut" title="Retour en haut">↑</button>
+
+<script>
+(() => {
+'use strict';
+
+const PARAGRAPHES = [
+"Le badge Sainte-Anne",
+"Enregistrer les activités de passage des élèves au self et en étude (maternelle, élémentaire et collège)",
+"Enregistrer sa présence en salle de permanence",
+"Accéder à l'établissement, côté Route du Polygone, en dehors des horaires d'ouverture gardée des portails",
+"ATTENTION : au collège et au lycée, ce sont les emplois du temps qui encadrent les possibilités de sortie, à l'école primaire il n'est pas possible de quitter l'établissement en utilisant le badge durant le temps scolaire.",
+"Pour un nouvel élève, la création et la mise à disposition du badge est facturé 5€. Le renouvellement coûte 15€. Les demandes de renouvellement sont à faire auprès du service comptabilité via EcoleDirecte",
+"Entrée et sortie avec le badge",
+"Entrée :",
+"Pour entrer, les élèves doivent badger en utilisant la porte de gauche.",
+"Sortie :",
+"Au collège, les élèves ne peuvent utiliser leur badge pour sortir de l'établissement durant les récréations et la pause méridienne. Les emplois du temps publiés sur EcoleDirecte ainsi que les demandes exceptionnelles validées par la vie scolaire encadrent les sorties aux autres moments.",
+"L'espace numérique de travail : EcoleDirecte",
+"L'espace numérique de travail (l'ENT) est le prolongement numérique de l'établissement. Tous les membres de la communauté éducative peuvent accéder à l'ENT. À l'École Libre Sainte-Anne, c'est EcoleDirecte qui est utilisé.",
+"Il s'agit d'un service web multiplateforme (PC, smartphone, tablette). C'est une solution complète de suivi de la scolarité qui comprend un ensemble d'outils pour l'information et la communication : messagerie, carnet de correspondance numérique, agenda, espace de centralisation des documents et circulaires.",
+"Le suivi de la vie scolaire : absences, retards, sanctions, emploi du temps.",
+"Le suivi pédagogique : cahier de texte, notes, ressources pédagogiques.",
+"Le périscolaire : réservation et annulation de repas, inscription à l'étude et à la garderie.",
+"L'accès à EcoleDirecte se fait par un identifiant et un mot de passe strictement personnels qui ne doivent pas être communiqués à autrui.",
+"Parents et enfants ont des comptes et des identifiants différents. Il est important que chacun se connecte à son compte personnel parce que les fonctionnalités peuvent être différentes.",
+"Les utilisateurs de l'ENT s'engagent à respecter la loi dans l'usage qu'ils font de cet outil.",
+"Les contrevenants s'exposent aux sanctions disciplinaires prévues par le règlement intérieur, sans se soustraire aux poursuites civiles ou pénales auxquelles leur comportement les exposerait.",
+"EcoleDirecte",
+"Son emploi du temps est mis à jour en temps réel.",
+"Le cahier de texte du professeur pour chaque matière.",
+"Les ressources pédagogiques.",
+"La messagerie pour échanger avec ses camarades, ses professeurs et la vie scolaire.",
+"Les dernières actualités relatives au fonctionnement de l'établissement.",
+"Pour les parents",
+"Nous incitons les parents à se connecter le plus régulièrement possible à l'ENT pour se tenir informés des éléments mis en ligne par les enseignants, la vie scolaire et le personnel d'administration et de gestion.",
+"Vie scolaire dématérialisée avec EcoleDirecte",
+"Dans le cadre de l'obligation scolaire, le service de la vie scolaire centralise et traite l'ensemble des données concernant l'assiduité et l'absentéisme des élèves, tandis que l'exercice de l'autorité parentale impose aux parents de justifier toutes les absences et tous les retards des élèves.",
+"Pour effectuer vos démarches de vie scolaire en ligne : depuis le compte parent, choisir l'élève concerné, puis aller dans la rubrique Vie scolaire.",
+"Absences et retards",
+"Il n'est pas nécessaire de prévenir l'établissement pour les situations courantes (maladie de courte durée, imprévus de début de journée, par exemple).",
+"Après l'appel des enseignants, l'absence ou le retard d'un élève s'ouvre automatiquement dans la partie vie scolaire. Vous en êtes informés par SMS ; il suffit alors de justifier en ligne. La validation par code unique envoyé par SMS garantit la sécurité de l'opération.",
+"Une absence se poursuit tant que l'élève est déclaré absent par l'appel de l'enseignant ; elle se clôt lorsque l'élève n'est plus signalé absent par celui-ci.",
+"Fonctionnalité « demande exceptionnelle »",
+"Elle est à utiliser pour signaler des absences planifiées et pour sortir de l'établissement en journée : rendez-vous médical programmé, convocation administrative, événement familial, par exemple.",
+"La demande doit être acceptée par la vie scolaire.",
+"ATTENTION : la fonctionnalité « demande exceptionnelle » ne permet pas de justifier les absences et retards.",
+"Ainsi, en optimisant le traitement des données et le flux d'informations, le suivi des absences et retards pour les familles est simplifié et le service de la vie scolaire reste en veille et réactif face aux situations complexes qui peuvent se présenter au quotidien dans l'établissement.",
+"ATTENTION : parents et élèves, utilisez toujours vos comptes EcoleDirecte personnels (deux parents = deux comptes distincts).",
+"Demi-pension et étude du soir",
+"Pour réserver un repas exceptionnel ou annuler un repas au forfait, utiliser la rubrique « Réservations et commandes », puis cocher ou décocher le jour choisi.",
+"Inscrire ou désinscrire à la demi-pension avant 9 h le jour même. En cas d'inscription au forfait, les jours sont précochés. L'annulation d'un repas au forfait n'entraîne aucun remboursement.",
+"ATTENTION : en cas d'absence pour un repas réservé, mais sans absence scolaire, une fiche absence repas sera ouverte, avec information aux parents par SMS.",
+"Charte du bon élève",
+"La charte du bon élève reprend les termes du règlement intérieur et précise les règles de vie et de travail que doivent respecter les élèves du collège. Son respect témoigne du sérieux de l'élève et de son implication dans sa scolarité.",
+"A... comme assiduité",
+"J'arrive au collège à l'heure avant la sonnerie.",
+"Si j'arrive en retard, je me rends au bureau de la vie scolaire pour prendre un billet et pouvoir intégrer les cours.",
+"Si j'arrive en retard fréquemment, je suis sanctionné.",
+"Lorsque j'ai été absent, je dois justifier mon absence par EcoleDirecte.",
+"Je dois assister à tous les cours et y prendre part activement.",
+"C... comme comportement",
+"Lors des récréations, j'attends l'autorisation du professeur pour sortir de la classe.",
+"En aucun cas, je n'ai le droit de sortir de l'établissement pendant les récréations.",
+"Je ne stationne pas dans les couloirs, escaliers ou WC en dehors des heures de cours.",
+"Je monte les escaliers et je rentre en classe calmement.",
+"Je ne mâche pas de chewing-gum et je ne crache pas par terre.",
+"Je n'utilise pas d'objets connectés, ni de téléphone portable ou smartphone, que j'éteins à l'entrée de l'établissement ; et je ne prends aucune photo ni vidéo, sous peine de sanctions graves.",
+"Les piercings sont interdits dans l'établissement, ainsi que les grandes boucles d'oreilles (créoles...).",
+"Je me présente dans une tenue adaptée au contexte scolaire (vêtements, chaussures, coiffure, etc.), c'est-à-dire sans message ni caractère provocant et respectueuse de l'image de l'établissement.",
+"Je n'introduis pas d'objets dangereux (cutter, couteau, tabac, alcool, drogue...) ou de publications choquantes dans l'établissement.",
+"Je respecte les affaires des autres.",
+"Je ne dégrade pas ce qui appartient à l'école.",
+"Je n'ai jamais recours à la violence.",
+"Si je viens à vélo ou en trottinette, je le range dans le garage à vélo.",
+"Il est interdit d'être sur son vélo ou sa trottinette, ou de rouler avec, dans l'enceinte de l'établissement.",
+"Je suis attentif en classe, je ne bavarde pas, j'écoute les autres et je les laisse travailler.",
+"Je ne copie pas sur mon voisin et ne triche pas durant les évaluations.",
+"Je participe en classe.",
+"Avant de prendre la parole, je lève le doigt. Je ne coupe pas la parole aux autres.",
+"Je suis poli avec tout le monde. Un langage grossier et vulgaire n'est pas acceptable.",
+"Je pense à avoir mon badge quand je viens au collège ; il fait partie de mon matériel scolaire.",
+"Il est interdit de rester devant l'établissement après la sortie des cours afin de faciliter les entrées et les sorties.",
+"M... comme manquements",
+"Si ces règles ne sont pas respectées, l'élève peut être sanctionné d'un manquement à la charte, notifié dans EcoleDirecte. L'accumulation des manquements conduit à des sanctions plus graves.",
+"T... comme travail",
+"Mes cahiers et mes classeurs sont bien tenus.",
+"J'apprends mes leçons et je fais mes devoirs à la maison ou en permanence, mais pas dans la cour.",
+"Je fais signer mes devoirs.",
+"Je n'oublie pas mes affaires.",
+"Quand j'ai été absent, je rattrape rapidement ce qui me manque.",
+"L'École Libre Sainte-Anne est une école sous tutelle congréganiste.",
+"Elle faisait partie des écoles de la Divine Providence de Saint-Jean-de-Bassel, fondée par Jean Martin Moyë.",
+"Né le 27 janvier 1730 dans le village de Cutting, non loin de Fénétrange en Moselle, Jean Martin exprima très tôt son désir de devenir prêtre.",
+"Il fait ses études à Pont-à-Mousson et aux Grands Séminaires de Strasbourg et de Metz. Ordonné en mars 1754, il devient vicaire à Metz et découvre l'immense ignorance religieuse des populations des campagnes reculées. Il suscite alors des femmes apôtres et fonde les Sœurs de la Divine Providence. Parti en Chine comme membre des Missions Étrangères de Paris, il rassemble là aussi des femmes et jeunes filles pour aider à l'évangélisation du vaste pays. Il revient en France à la veille de la Révolution, est obligé de s'exiler à Trèves et y meurt le 4 mai 1793. Il est proclamé Bienheureux par le pape Pie XII le 21 novembre 1954.",
+"« La première œuvre spirituelle, c'est d'enseigner les ignorants. Ce sera là votre fonction principale. Vous l'exercerez non seulement à l'égard des enfants, mais à l'égard de tous ceux que vous saurez ne pas être instruits. »",
+"Première Sœur de la Divine Providence, Marguerite Lecomte passa sa vie à Saint-Hubert, Vigy, près de Metz. Fondée sur les quatre vertus de pauvreté, de simplicité, de charité apostolique et d'abandon à la Providence, la première école ouverte dans le hameau de Saint-Hubert, Vigy, en 1762, devait donner naissance à six congrégations distinctes et, plus récemment, à des associations de laïcs désireux de partager la même spiritualité.",
+"Aujourd'hui, l'École Libre Sainte-Anne inscrit ses projets et puise son dynamisme dans les écrits du père Jean Martin Moyë, fondateur des Sœurs de la Divine Providence de Saint-Jean-de-Bassel, notre tutelle historique, ainsi que dans le texte de référence de la congrégation des Sœurs de la Divine Providence de Ribeauvillé, l'actuelle tutelle.",
+"Accueil : accueillir chacun dans son histoire et l'accompagner sur son chemin de vie. Spiritualité : cultiver l'intériorité et ouvrir un chemin spirituel.",
+"Solidarité : créer du lien, développer un art de vivre simple et solidaire.",
+"Créativité : être des chercheurs et susciter la créativité.",
+"Confiance : bâtir la confiance et faire confiance.",
+"Règlement intérieur du collège",
+"L'inscription à l'École Sainte-Anne constitue un engagement de la part des parents et de l'élève.",
+"Il s'agit d'un acte libre d'adhésion aux conventions en usage dans l'établissement.",
+"Le projet éducatif chrétien de l'école Sainte-Anne implique une participation effective aux cours d'enseignement religieux, avec le respect du pluralisme des religions.",
+"1. Responsabilité",
+"Dans la cour, les élèves sont sous la responsabilité de l'établissement. Tout élève en dehors de l'enceinte du collège n'est plus sous la responsabilité de l'établissement. Les élèves ne peuvent sortir de l'enceinte du collège sans autorisation, en dehors des heures fixées par leur emploi du temps, sous peine de sanction.",
+"2. Horaires",
+"L'établissement est ouvert de 7 h 30 à 17 h 50.",
+"Les élèves qui ont cours à 13 h 05 peuvent se rendre à partir de 12 h 50 dans la cour du collège.",
+"Une surveillance dans la cour est assurée dès l'ouverture de l'établissement.",
+"3. Fréquentation de l'établissement",
+"Assiduité",
+"La présence à tous les cours est obligatoire. L'assiduité aux cours ne saurait se limiter à une présence passive. En conséquence, les élèves sont tenus d'apporter le matériel nécessaire, de prendre des notes, c'est-à-dire de participer activement à la vie de la classe. Cela implique la restitution des devoirs dans les délais fixés par les enseignants.",
+"Chaque élève est responsable de son travail : il est tenu de rattraper les cours dispensés durant son absence.",
+"Absences",
+"Un pointage des élèves absents est effectué à chaque heure de cours. Le nom des élèves absents est transmis au service de la vie scolaire qui se charge des vérifications d'usage. Pour toute absence, l'établissement doit être prévenu le matin même, avant 9 h. Un certificat médical pourra être demandé.",
+"À son retour au collège, avant de se rendre en cours, les responsables légaux de l'élève doivent régulariser son absence en utilisant la fonctionnalité de justification en ligne d'EcoleDirecte. Les rendez-vous médicaux doivent être pris, autant que possible, en dehors du temps scolaire.",
+"En cas d'absences trop nombreuses et non justifiées, la Direction se fera un devoir de convoquer les parents, éventuellement d'aviser les services de l'Inspection Académique. Toute sortie de l'établissement sur les heures de l'emploi du temps doit faire l'objet d'une demande exceptionnelle des parents auprès de la Direction ; l'autorisation n'est pas automatique.",
+"Retards",
+"L'élève qui arrive en retard, quel que soit le motif ou l'heure, doit se présenter à la vie scolaire pour régulariser sa situation et pouvoir être admis en classe. Des retards trop fréquents et répétés entraîneront des sanctions.",
+"Entrée en classe",
+"Lorsqu'ils sont dans la cour et que la sonnerie retentit, les élèves se rangent rapidement par classe et attendent que leur professeur donne le signal de départ vers les salles de classe. La montée en classe doit se faire dans le calme et sans bousculade.",
+"Intercours",
+"Lors des changements de salle, les déplacements doivent se faire dans le calme et sans bousculade. Si les élèves restent dans la même salle, ils doivent rester à leur place, dans le calme, ranger leurs affaires du cours précédent et préparer leurs affaires du cours suivant.",
+"Récréations",
+"À ces périodes, les élèves attendront l'autorisation du professeur ou du surveillant pour se rendre dans la cour. Ils ne doivent en aucun cas rester dans les salles de classe ou stationner dans les couloirs, les perrons, les escaliers ou dans les WC des bâtiments. Les éducateurs quittent les salles en dernier. Les récréations sont des moments de détente et de communication.",
+"Les élèves ne sont pas autorisés à quitter l'enceinte de l'établissement pendant les récréations sous peine de sanction.",
+"Il est interdit d'utiliser les ascenseurs sans une autorisation écrite de la vie scolaire.",
+"4. Respect des personnes",
+"Toute vie collective entraîne des règles élémentaires d'hygiène, de tenue vestimentaire, de politesse, de langage, de tolérance et de respect d'autrui dans sa personnalité et dans ses convictions, tant à l'intérieur de l'établissement que lors des sorties et voyages scolaires. Le langage grossier et vulgaire est à bannir.",
+"Elle implique une protection mutuelle contre toute agression physique et morale, de ne recourir à aucune violence sous quelque forme que ce soit et d'en réprouver l'usage. Toute violence physique ou verbale sera sévèrement sanctionnée.",
+"Pour la santé de tous, les parents et les éducateurs doivent veiller au respect de l'interdiction d'apporter des pétards, des publications pornographiques, des objets dangereux (cutter, couteaux, etc.) et de consommer de l'alcool, du tabac ou des drogues dans l'établissement ainsi qu'à ses abords.",
+"Tenue et comportement",
+"La tenue vestimentaire doit être adaptée au travail scolaire. Par exemple : le maillot d'une équipe sportive et les vêtements troués ne sont pas une tenue adaptée en salle de classe. L'établissement se réserve le droit de refuser l'accès à toute personne qui ne respecte pas cette règle et reste seul juge de la tenue correcte ; les familles seront alors contactées.",
+"5. Utilisation des technologies numériques",
+"L'utilisation des téléphones mobiles, des smartphones, des consoles de jeu, de tous types d'appareils connectés et de dispositifs à écran est interdite au sein du collège.",
+"Il en est de même pour les appareils servant à écouter de la musique. De plus, nous rappelons que toutes prises de vue ou séquences vidéo effectuées sans autorisation seront sanctionnées lourdement, jusqu'au conseil de discipline. Cela est répréhensible par la loi et passible de fortes amendes.",
+"6. Respect des biens",
+"Chacun aime vivre dans un cadre propre et agréable, et de ce fait doit respecter les bâtiments et le matériel.",
+"Respect des locaux et des espaces extérieurs",
+"La propreté étant l'affaire de tous, les élèves doivent utiliser les poubelles dans les salles de classe ou la cour de récréation et ne pas jeter des papiers par terre. De même, il est demandé aux élèves de ne pas mâcher de chewing-gum ni cracher par terre.",
+"Respect du matériel éducatif et autre petit matériel",
+"Les élèves sont pécuniairement responsables des dégâts causés au matériel du collège."
+];
+
+const synonymGroups = [
+["chewing-gum","chewing gum","gomme à mâcher","bonbon","bonbons","friandise","friandises","confiserie","confiseries","sucrerie","sucreries"],
+["téléphone","téléphone portable","portable","smartphone","mobile","iphone","appareil connecté","écran","console","appareil numérique"],
+["photo","photographie","photographier","image","filmer","vidéo","enregistrement","prise de vue","caméra"],
+["absence","absences","absent","absente","manquer les cours","ne pas venir","absence scolaire","justifier une absence"],
+["retard","retards","arriver en retard","en retard","sonnerie","ponctualité","heure"],
+["sortie","sortir","quitter l'établissement","partir du collège","autorisation de sortie","demande exceptionnelle"],
+["entrée","entrer","arriver","portail","accès","badge","badger"],
+["badge","carte","carte d'accès","badge perdu","perte du badge","renouvellement badge","nouveau badge"],
+["cantine","self","restaurant scolaire","restauration scolaire","repas","déjeuner","manger","nourriture","plateau","demi-pension","demi pension"],
+["réserver un repas","réservation repas","annuler un repas","repas au forfait","repas occasionnel","inscription cantine","menu"],
+["hygiène","se laver les mains","lavage des mains","mains propres","propreté"],
+["sac","cartable","déposer son sac","rangement","affaires"],
+["étude","étude du soir","garderie","périscolaire","surveillance","permanence","salle de permanence"],
+["sport","eps","éducation physique","éducation physique et sportive","activité sportive","association sportive","gymnase","entraînement","compétition"],
+["tenue de sport","short","survêtement","t-shirt","maillot de bain","natation","piscine","chaussures de sport","vestiaire"],
+["inapte","inaptitude","dispense de sport","dispense eps","certificat médical","blessure","ne peut pas faire sport"],
+["argent","prix","tarif","facture","facturé","paiement","remboursement","comptabilité","coût","frais"],
+["histoire","historique","fondation","fondateur","jean martin moyë","divine providence","sainte-anne","école libre"],
+["valeur","valeurs","solidarité","accueil","spiritualité","projet éducatif","charité","communauté éducative"],
+["discrimination","racisme","raciste","haine","propos discriminatoire","diffamation","injure","vie privée"],
+["pornographie","pornographique","contenu illicite","contenu interdit","site interdit"],
+["source","citer ses sources","propriété intellectuelle","copyright","droit d'auteur","plagiat"],
+["horaire","horaires","emploi du temps","planning","temps scolaire","récréation","pause méridienne","pause déjeuner"],
+["récréation","cour","cour de récréation","pause","interclasse","entre les cours"],
+["communication","communiquer","message","messagerie","actualité","information","informer","échange"],
+["professeur","enseignant","maître","maîtresse","personnel","surveillant","vie scolaire","chef d'établissement","direction"],
+["inscription","inscrire","désinscrire","régime","demi-pensionnaire","occasionnel","forfait annuel","année scolaire"],
+["responsabilité","responsable","responsabiliser","autorité","règle","règlement","règlement intérieur","charte","consigne"],
+["sortie de classe","fin des cours","après les cours","après la sonnerie","rester devant l'établissement","attroupement"],
+["camarade","élève","élèves","autrui","autres","collégien","collégiens"],
+["incident","problème","difficulté","situation complexe","alerte","signalement"],
+["sécurité informatique","bonne pratique informatique","usage commun","fichier","dossier","session","fermer sa session","impression","imprimer"],
+["cours","classe","salle","enseignement","matière","pédagogique","pédagogie","apprentissage"],
+["retour","rattraper","rattrapage","cours manqués","travail manqué","absence en classe"],
+["mail","courriel","email","adresse électronique","contact","adresse e-mail"],
+["transport","autocar","bus","transports en commun","marche","à pied","déplacement scolaire"],
+["repas réservé","absence repas","fiche absence repas","annulation cantine"],
+["objets personnels","effets personnels","affaires personnelles"],
+["calendrier","date","journée","semaine","trimestre","année"],
+["manquement à la charte","règle non respectée","non-respect","infraction","transgression"]
+];
+
+const documentContent=document.getElementById("document-content");
+const input=document.getElementById("search-input");
+const button=document.getElementById("search-button");
+const results=document.getElementById("search-results");
+const backTop=document.getElementById("back-top");
+
+const headingHints=/^(le badge|entrée et sortie|entrée\s*:|sortie\s*:|l'espace numérique|ecoledirecte|pour les parents|vie scolaire|absences et retard|fonctionnalité|demi-pension|charte|[a-z]\.\.\.|règlement intérieur|respect des personnes|tenue et comportement|déplacement|les compétitions|[1-6]\.)/i;
+
+PARAGRAPHES.forEach(text=>{
+ const p=document.createElement("p");
+ p.textContent=text;
+ if(headingHints.test(text.trim()))p.className="heading-like";
+ documentContent.appendChild(p);
+});
+
+const normalize=s=>String(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[’']/g," ").replace(/[^a-z0-9]+/g," ").trim();
+const escapeHtml=s=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+const synonymMap=new Map();
+synonymGroups.forEach(group=>{
+ const terms=group.map(normalize).filter(Boolean);
+ terms.forEach(term=>synonymMap.set(term,terms));
+});
+
+function queryTerms(query){
+ const q=normalize(query);
+ const found=new Set([q]);
+ const exact=synonymMap.get(q);
+ if(exact)exact.forEach(x=>found.add(x));
+ q.split(" ").filter(w=>w.length>=4).forEach(w=>{
+  const group=synonymMap.get(w);
+  if(group)group.forEach(x=>found.add(x));
+ });
+ return [...found].filter(x=>x.length>=2).sort((a,b)=>b.length-a.length);
+}
+
+const stopWords=new Set("je tu il elle on nous vous ils elles me te se mon ma mes ton ta tes un une des du de la le les au aux a et ou mais donc or ni car que qui quoi dont si ce cet cette ces est sont etre avoir peux peut faire fait fais dans sur pour par avec sans pas plus moins comment quand pourquoi".split(" "));
+
+function tokens(text){
+ return normalize(text).split(" ").filter(w=>w.length>=3&&!stopWords.has(w));
+}
+
+function stem(w){
+ return w.replace(/(issements|issement|atrices|ateurs|ations|ation|ements|ement|euses|euse|eurs|eur|ments|ment|ances|ance|ences|ence|iques|ique|istes|iste|ables|able|ibles|ible|ees|ee|es|s)$/,"");
+}
+
+function trigrams(w){
+ const s="  "+w+"  ",set=new Set();
+ for(let i=0;i<s.length-2;i++)set.add(s.slice(i,i+3));
+ return set;
+}
+
+function triSim(a,b){
+ const A=trigrams(a),B=trigrams(b);
+ let n=0;
+ A.forEach(x=>{if(B.has(x))n++;});
+ return 2*n/(A.size+B.size||1);
+}
+
+function editSim(a,b){
+ if(Math.abs(a.length-b.length)>2)return 0;
+ let prev=Array.from({length:b.length+1},(_,i)=>i);
+ for(let i=1;i<=a.length;i++){
+  const cur=[i];
+  for(let j=1;j<=b.length;j++){
+   cur[j]=Math.min(cur[j-1]+1,prev[j]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));
+  }
+  prev=cur;
+ }
+ return 1-prev[b.length]/Math.max(a.length,b.length,1);
+}
+
+function relevance(query,paragraph){
+ const q=normalize(query),p=normalize(paragraph);
+ if(!q||!p)return 0;
+ let score=0;
+ if(p.includes(q))score+=7;
+ const qt=tokens(query),pt=tokens(paragraph);
+ const expanded=new Set(queryTerms(query).flatMap(t=>tokens(t)));
+
+ qt.forEach(w=>{
+  const st=stem(w);
+  if(pt.includes(w))score+=2.4;
+  else if(pt.some(x=>stem(x)===st&&st.length>=3))score+=1.7;
+  else{
+   let best=0;
+   pt.forEach(x=>{
+    if(w.length>=5&&x.length>=5)best=Math.max(best,editSim(w,x),triSim(w,x)*.88);
+   });
+   if(best>=.72)score+=best*1.15;
+  }
+ });
+
+ expanded.forEach(w=>{
+  if(w.length>=3&&p.includes(w)&&!qt.includes(w))score+=.9;
+ });
+
+ const qs=new Set(qt.map(stem).filter(x=>x.length>=3));
+ const ps=new Set(pt.map(stem).filter(x=>x.length>=3));
+ qs.forEach(x=>{if(ps.has(x))score+=.7;});
+ return score;
+}
+
+function highlight(text,terms){
+ const normalizedChars=[];
+ const starts=[];
+ const ends=[];
+
+ for(let i=0;i<text.length;i++){
+  const piece=normalize(text[i]);
+  if(!piece){
+   if(normalizedChars.length&&normalizedChars[normalizedChars.length-1]!==" "){
+    normalizedChars.push(" ");
+    starts.push(i);
+    ends.push(i+1);
+   }
+  }else{
+   for(let j=0;j<piece.length;j++){
+    normalizedChars.push(piece[j]);
+    starts.push(i);
+    ends.push(i+1);
+   }
+  }
+ }
+
+ const normalizedText=normalizedChars.join("");
+ const ranges=[];
+
+ terms.map(normalize).filter(Boolean).forEach(term=>{
+  let from=0,pos;
+  while((pos=normalizedText.indexOf(term,from))!==-1){
+   const before=pos===0?" ":normalizedText[pos-1];
+   const afterPos=pos+term.length;
+   const after=afterPos>=normalizedText.length?" ":normalizedText[afterPos];
+   if(before===" "&&after===" "){
+    ranges.push([starts[pos],ends[afterPos-1]]);
+   }
+   from=pos+Math.max(1,term.length);
+  }
+ });
+
+ ranges.sort((a,b)=>a[0]-b[0]||b[1]-a[1]);
+ const merged=[];
+ ranges.forEach(r=>{
+  const last=merged[merged.length-1];
+  if(last&&r[0]<=last[1])last[1]=Math.max(last[1],r[1]);
+  else merged.push(r.slice());
+ });
+
+ if(!merged.length)return escapeHtml(text);
+ let out="",at=0;
+ merged.forEach(([a,b])=>{
+  out+=escapeHtml(text.slice(at,a))+"<mark>"+escapeHtml(text.slice(a,b))+"</mark>";
+  at=b;
+ });
+ return out+escapeHtml(text.slice(at));
+}
+
+function search(){
+ const query=input.value.trim();
+ results.replaceChildren();
+ if(!query)return;
+
+ const terms=queryTerms(query);
+ const ranked=PARAGRAPHES.map((p,index)=>({
+  p,index,score:relevance(query,p)
+ })).filter(x=>x.score>=1.05).sort((a,b)=>b.score-a.score||a.index-b.index);
+
+ if(!ranked.length){
+  const none=document.createElement("div");
+  none.className="none";
+  none.textContent="😱 Quel dommage ! 😡 Aucun résultat. 😢 Essaye autre chose ! 😭";
+  results.appendChild(none);
+  return;
+ }
+
+ const count=document.createElement("div");
+ count.className="count";
+ count.textContent=ranked.length+(ranked.length>1?" résultats":" résultat");
+ results.appendChild(count);
+
+ ranked.forEach(item=>{
+  const card=document.createElement("div");
+  card.className="result";
+  card.innerHTML=highlight(item.p,terms);
+  results.appendChild(card);
+ });
+}
+
+button.addEventListener("click",search);
+input.addEventListener("keydown",e=>{
+ if(e.key==="Enter")search();
+});
+input.addEventListener("input",()=>{
+ if(!input.value.trim())results.replaceChildren();
+});
+
+function updateBackTop(){
+ backTop.classList.toggle("visible",window.scrollY>250);
+}
+window.addEventListener("scroll",updateBackTop,{passive:true});
+backTop.addEventListener("click",()=>window.scrollTo({top:0,behavior:"smooth"}));
+updateBackTop();
+
+})();
+</script>
+</body>
+</html>
